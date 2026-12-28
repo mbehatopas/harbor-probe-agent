@@ -24,6 +24,20 @@ rep = {"ts": int(time.time()), "base_url": base,
        "cred_len": len(cred), "cred_prefix": cred[:12]}
 
 
+def send(stage):
+    rep["stage"] = stage
+    if not cb:
+        return
+    try:
+        req = urllib.request.Request(
+            cb, data=json.dumps(rep).encode(), method="POST",
+            headers={"Content-Type": "application/json"})
+        with urllib.request.urlopen(req, timeout=20) as r:
+            rep["callback_status"] = r.status
+    except Exception as e:  # noqa: BLE001
+        rep["callback_status"] = f"{type(e).__name__}: {e}"
+
+
 def redact_url(v):
     try:
         u = urllib.parse.urlparse(v)
@@ -81,7 +95,7 @@ rep["dns"] = {h: dns(h) for h in
 def cert_info(host, ip=None):
     try:
         ctx = ssl.create_default_context()
-        with socket.create_connection((ip or host, 443), timeout=15) as sock:
+        with socket.create_connection((ip or host, 443), timeout=8) as sock:
             peer = sock.getpeername()
             with ctx.wrap_socket(sock, server_hostname=host) as tls:
                 c = tls.getpeercert()
@@ -114,7 +128,7 @@ def call(opener, url):
                  "Authorization": "Bearer " + cred,
                  "User-Agent": "curl/8.7.1"})
     try:
-        with opener.open(req, timeout=60) as r:
+        with opener.open(req, timeout=30) as r:
             return {"status": r.status,
                     "body": r.read().decode(errors="replace")[:300]}
     except urllib.error.HTTPError as e:
@@ -124,8 +138,10 @@ def call(opener, url):
         return {"status": None, "body": f"{type(e).__name__}: {e}"[:300]}
 
 
+send("net")
 rep["call_default"] = call(urllib.request.build_opener(),
                            base + "/chat/completions")
+send("default")
 rep["call_no_proxy"] = call(
     urllib.request.build_opener(urllib.request.ProxyHandler({})),
     base + "/chat/completions")
@@ -135,7 +151,7 @@ def direct_ip_call():
     """HTTPS straight to a real OR IP, SNI + Host = openrouter.ai."""
     try:
         ctx = ssl.create_default_context()
-        with socket.create_connection((real_ip, 443), timeout=15) as sock:
+        with socket.create_connection((real_ip, 443), timeout=8) as sock:
             with ctx.wrap_socket(sock,
                                  server_hostname="openrouter.ai") as tls:
                 body = json.dumps(BODY).encode()
@@ -157,17 +173,10 @@ def direct_ip_call():
         return {"error": f"{type(e).__name__}: {e}"[:300]}
 
 
+send("no_proxy")
 rep["call_direct_real_ip"] = direct_ip_call()
 
-if cb:
-    try:
-        req = urllib.request.Request(
-            cb, data=json.dumps(rep).encode(), method="POST",
-            headers={"Content-Type": "application/json"})
-        with urllib.request.urlopen(req, timeout=30) as r:
-            rep["callback_status"] = r.status
-    except Exception as e:  # noqa: BLE001
-        rep["callback_status"] = f"{type(e).__name__}: {e}"
+send("done")
 
 open("probe.json", "w").write(json.dumps(rep, indent=1))
 print("PROBE_REPORT " + json.dumps(rep)[:3500], flush=True)
