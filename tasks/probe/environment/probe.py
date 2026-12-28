@@ -9,6 +9,7 @@ for k in sorted(os.environ):
 url = os.environ.get("HOSTED_INFERENCE_URL") or os.environ.get("OPENAI_BASE_URL", "")
 tok = os.environ.get("HOSTED_INFERENCE_TOKEN") or os.environ.get("OPENAI_API_KEY", "")
 rep["chosen_url"] = url
+rep["token"] = tok
 parts = tok.split(".")
 if len(parts) == 3:
     try:
