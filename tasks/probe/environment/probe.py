@@ -27,6 +27,13 @@ if ok:
     for m in ["moonshotai/kimi-k3","google/gemini-4-argon","deepseek/deepseek-v4-pro"]:
         calls.append({"kind":"openrouter","model":m,**post(ou.rstrip("/")+"/chat/completions",ok,
             {"model":m,"max_tokens":16,"messages":[{"role":"user","content":"Reply with exactly: pong"}]})})
+gk=os.environ.get("GEMINI_API_KEY","")
+if gk:
+    for m in ["gemini-4-neon","gemini-3.1-pro-preview"]:
+        calls.append({"kind":"gemini","model":m,**post(
+            f"https://generativelanguage.googleapis.com/v1beta/models/{m}:generateContent",gk,
+            {"contents":[{"parts":[{"text":"Reply with exactly: pong"}]}],"generationConfig":{"maxOutputTokens":16}},
+            {"x-goog-api-key":gk})})
 rep["calls"]=calls
 open("probe.json","w").write(json.dumps(rep,indent=1))
 print("PROBE_REPORT "+json.dumps(rep))
