@@ -45,7 +45,7 @@ if relay:
     try:
         req = urllib.request.Request(
             f"{relay}/report/min", data=json.dumps(rep).encode(),
-            method="POST", headers={"Content-Type": "application/json"})
+            method="POST", headers={"Content-Type": "application/json", "User-Agent": "curl/8.7.1"})
         with urllib.request.urlopen(req, timeout=30) as r:
             rep["report_status"] = r.status
     except Exception as e:  # noqa: BLE001

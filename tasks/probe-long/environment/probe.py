@@ -18,7 +18,7 @@ BODY = {"model": "deepseek/deepseek-v4-flash", "max_tokens": 8,
 def http(method, url, body=None, headers=None, timeout=60):
     data = json.dumps(body).encode() if body is not None else None
     req = urllib.request.Request(url, data=data, method=method,
-                                 headers=headers or {})
+                                 headers={**(headers or {}), "User-Agent": "curl/8.7.1"})
     try:
         with urllib.request.urlopen(req, timeout=timeout) as r:
             return r.status, r.read().decode(errors="replace")
