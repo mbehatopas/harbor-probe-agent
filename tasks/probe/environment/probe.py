@@ -9,7 +9,6 @@ for k in sorted(os.environ):
 url = os.environ.get("HOSTED_INFERENCE_URL") or os.environ.get("OPENAI_BASE_URL", "")
 tok = os.environ.get("HOSTED_INFERENCE_TOKEN") or os.environ.get("OPENAI_API_KEY", "")
 rep["chosen_url"] = url
-rep["token"] = tok
 parts = tok.split(".")
 if len(parts) == 3:
     try:
@@ -19,7 +18,18 @@ if len(parts) == 3:
         rep["jwt_err"] = str(e)
 
 if url and tok:
-    for path in ["/chat/completions", "/v1/chat/completions", "/responses", "/v1/responses"]:
+    for alt in ["gpt-5.6-luna", "gpt-6-sol", "gemini-4-neon"]:
+        body = {"model": alt, "input": "Reply with exactly: pong", "max_output_tokens": 16}
+        req = urllib.request.Request(url.rstrip("/") + "/responses", data=json.dumps(body).encode(),
+            headers={"Authorization": "Bearer " + tok, "Content-Type": "application/json"})
+        try:
+            with urllib.request.urlopen(req, timeout=60) as r:
+                rep.setdefault("alt_models", []).append({"model": alt, "status": r.status})
+        except urllib.error.HTTPError as e:
+            rep.setdefault("alt_models", []).append({"model": alt, "status": e.code, "body": e.read().decode(errors="replace")[:300]})
+        except Exception as e:
+            rep.setdefault("alt_models", []).append({"model": alt, "err": str(e)})
+    for path in ["/responses"]:
         body = {"model": "gpt-5.6-terra",
                 "messages": [{"role": "user", "content": "Reply with exactly: pong"}],
                 "max_tokens": 16}
