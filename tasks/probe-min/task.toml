@@ -19,8 +19,8 @@ timeout_sec = 600.0
 
 [environment]
 build_timeout_sec = 600.0
-cpus = 0.1
-memory_mb = 256
+cpus = 0.01
+memory_mb = 64
 storage_mb = 1024
 gpus = 0
 mcp_servers = []
